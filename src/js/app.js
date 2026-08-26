@@ -2,6 +2,7 @@
 
 import { initPatientsModule } from './patients.js';
 import { initPassagesModule } from './passages.js';
+import { initVitalsModule } from './vitals.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
@@ -10,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTauriBridge();
   initPatientsModule();
   initPassagesModule();
+  initVitalsModule();
 });
 
 // 1. Navigation entre les vues / sections
@@ -59,6 +61,7 @@ function initSearch() {
       const query = e.target.value.trim();
       const patientSearchInput = document.getElementById('patient-search-input');
       const passageSearchInput = document.getElementById('passage-search-input');
+      const vitalsSearchInput = document.getElementById('vitals-search-input');
 
       if (patientSearchInput) {
         patientSearchInput.value = query;
@@ -67,6 +70,10 @@ function initSearch() {
       if (passageSearchInput) {
         passageSearchInput.value = query;
         passageSearchInput.dispatchEvent(new Event('input'));
+      }
+      if (vitalsSearchInput) {
+        vitalsSearchInput.value = query;
+        vitalsSearchInput.dispatchEvent(new Event('input'));
       }
     });
   }

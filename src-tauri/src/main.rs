@@ -4,6 +4,7 @@ mod database;
 mod models;
 mod passages;
 mod patients;
+mod vitals;
 
 use tauri::Manager;
 
@@ -42,6 +43,10 @@ fn main() {
             passages::update_passage,
             passages::delete_passage,
             passages::get_dashboard_stats,
+            vitals::get_vitals_by_passage,
+            vitals::get_latest_vitals,
+            vitals::create_vitals,
+            vitals::delete_vitals,
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement de l'application Tauri");

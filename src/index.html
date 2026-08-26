@@ -254,7 +254,7 @@
           </div>
         </section>
 
-        <!-- View 3: Passages / Consultations (MODULE PASSAGES) -->
+        <!-- View 3: Passages -->
         <section id="passages-view" class="view-panel">
           <div class="page-header">
             <div>
@@ -267,7 +267,6 @@
             </button>
           </div>
 
-          <!-- Toolbar Passages -->
           <div class="toolbar-card flex-wrap">
             <div class="search-box">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -285,7 +284,6 @@
             </div>
           </div>
 
-          <!-- Passages Data Table -->
           <div class="widget-card">
             <div class="table-responsive">
               <table class="data-table">
@@ -309,8 +307,55 @@
           </div>
         </section>
 
+        <!-- View 4: Signes Vitaux (MODULE SIGNES VITAUX) -->
+        <section id="vitals-view" class="view-panel">
+          <div class="page-header">
+            <div>
+              <h1>Signes Vitaux & Constantes</h1>
+              <p class="page-desc">Saisie et consultation de la tension, température, SpO₂, FC, FR et ECG.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-open-add-vitals">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              Saisir Constantes
+            </button>
+          </div>
+
+          <div class="toolbar-card">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="vitals-search-input" placeholder="Rechercher par patient ou N° de dossier...">
+            </div>
+            <div class="filter-box">
+              <span class="count-badge" id="vitals-count-badge">0 Mesure(s)</span>
+            </div>
+          </div>
+
+          <div class="widget-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date & Heure</th>
+                    <th>Passage ID</th>
+                    <th>🩸 TA (Sys/Dia)</th>
+                    <th>🌡️ Temp.</th>
+                    <th>🫁 SpO₂</th>
+                    <th>❤️ FC</th>
+                    <th>💨 FR</th>
+                    <th>❤️🩹 ECG</th>
+                    <th>Responsable</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="vitals-table-body">
+                  <tr><td colspan="10" class="text-center py-4 text-muted">Chargement des constantes...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Autres Vues -->
-        <section id="vitals-view" class="view-panel"><div class="page-header"><h1>Signes Vitaux</h1></div></section>
         <section id="treatments-view" class="view-panel"><div class="page-header"><h1>Traitements Administrés</h1></div></section>
         <section id="orientations-view" class="view-panel"><div class="page-header"><h1>Orientations</h1></div></section>
         <section id="technicians-view" class="view-panel"><div class="page-header"><h1>Techniciens</h1></div></section>
