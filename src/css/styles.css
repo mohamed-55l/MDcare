@@ -137,6 +137,13 @@ body { font-family: var(--font-family); background-color: var(--bg-main); color:
 .badge-dossier { font-family: monospace; font-weight: 700; background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.8rem; }
 .badge-age { font-weight: 600; background: #f1f5f9; color: #475569; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.8rem; }
 .badge-tech { background: #f1f5f9; color: #334155; font-size: 0.775rem; font-weight: 600; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); }
+.badge-dose { background: #fef3c7; color: #b45309; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.8rem; }
+
+.badge-voie { font-size: 0.75rem; font-weight: 600; padding: 0.25rem 0.6rem; border-radius: var(--radius-full); }
+.badge-voie.orale { background: #e0e7ff; color: #3730a3; }
+.badge-voie.iv { background: #fee2e2; color: #991b1b; }
+.badge-voie.im { background: #ffedd5; color: #9a3412; }
+.badge-voie.sc { background: #fef3c7; color: #92400e; }
 
 .badge-priority { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.65rem; border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 600; }
 .badge-priority.high { background: #fee2e2; color: #b91c1c; }
