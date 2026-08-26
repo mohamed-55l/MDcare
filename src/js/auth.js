@@ -6,13 +6,24 @@ let currentUserSession = null;
 
 export function initAuthModule() {
   const loginForm = document.getElementById('form-login');
+  const loginBtn = document.getElementById('btn-login-submit');
+
+  const handleLoginSubmit = async (e) => {
+    if (e) e.preventDefault();
+    const usernameInput = document.getElementById('login-username');
+    const passwordInput = document.getElementById('login-password');
+
+    const username = usernameInput ? usernameInput.value.trim() : '';
+    const password = passwordInput ? passwordInput.value.trim() : '';
+
+    await attemptLogin(username, password);
+  };
+
   if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const username = document.getElementById('login-username').value;
-      const password = document.getElementById('login-password').value;
-      await attemptLogin(username, password);
-    });
+    loginForm.addEventListener('submit', handleLoginSubmit);
+  }
+  if (loginBtn) {
+    loginBtn.addEventListener('click', handleLoginSubmit);
   }
 
   const logoutBtn = document.getElementById('logout-btn');
@@ -24,15 +35,25 @@ export function initAuthModule() {
 }
 
 export async function attemptLogin(username, password) {
+  const errorEl = document.getElementById('login-error-msg');
+  if (errorEl) errorEl.textContent = '';
+
+  if (!username || !password) {
+    if (errorEl) errorEl.textContent = 'Veuillez saisir le nom d\'utilisateur et le mot de passe.';
+    return;
+  }
+
   try {
     let user = null;
+
     if (window.__TAURI__ && window.__TAURI__.invoke) {
       user = await window.__TAURI__.invoke('login', {
         nomUtilisateur: username,
         motDePasse: password
       });
     } else {
-      if (username === 'admin' && password === 'admin123') {
+      // Fallback mode hors Tauri (navigateur direct ou de test)
+      if (username.toLowerCase() === 'admin' && password === 'admin123') {
         user = { id: 1, nom: 'Administrateur', prenom: 'Système', role: 'admin', nom_utilisateur: 'admin' };
       } else {
         throw new Error("Nom d'utilisateur ou mot de passe incorrect.");
@@ -40,16 +61,26 @@ export async function attemptLogin(username, password) {
     }
 
     setCurrentUserSession(user);
-    document.getElementById('login-overlay')?.classList.remove('active');
+    const overlay = document.getElementById('login-overlay');
+    if (overlay) {
+      overlay.classList.remove('active');
+    }
     showToast(`Bienvenue, ${user.prenom} ${user.nom.toUpperCase()} !`, "success");
+
   } catch (err) {
-    showToast(`Connexion échouée: ${err}`, "error");
+    console.error("Erreur de connexion:", err);
+    const errorMsg = typeof err === 'string' ? err : err.message || "Identifiants incorrects.";
+    if (errorEl) errorEl.textContent = errorMsg;
+    showToast(`Connexion échouée: ${errorMsg}`, "error");
   }
 }
 
 export function logout() {
   currentUserSession = null;
-  document.getElementById('login-overlay')?.classList.add('active');
+  const overlay = document.getElementById('login-overlay');
+  if (overlay) {
+    overlay.classList.add('active');
+  }
   showToast("Vous avez été déconnecté.", "info");
 }
 
