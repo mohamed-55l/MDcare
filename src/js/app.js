@@ -1,10 +1,13 @@
 // App Principal & Routeur Single Page Application (100% Hors Ligne)
 
+import { initPatientsModule } from './patients.js';
+
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initDateDisplay();
   initSearch();
   initTauriBridge();
+  initPatientsModule();
 });
 
 // 1. Navigation entre les vues / sections
@@ -51,7 +54,12 @@ function initSearch() {
   const searchInput = document.getElementById('global-search');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
-      console.log('Recherche:', e.target.value);
+      const query = e.target.value.trim();
+      const patientSearchInput = document.getElementById('patient-search-input');
+      if (patientSearchInput) {
+        patientSearchInput.value = query;
+        patientSearchInput.dispatchEvent(new Event('input'));
+      }
     });
   }
 }
@@ -62,7 +70,6 @@ async function initTauriBridge() {
     try {
       const dbInfo = await window.__TAURI__.invoke('get_db_info');
       console.log('SQLite Ready:', dbInfo);
-      showToast("Base de données SQLite hopital.db prête !", "success");
     } catch (err) {
       console.warn('Tauri IPC / SQLite non disponible:', err);
     }

@@ -2,6 +2,7 @@
 
 mod database;
 mod models;
+mod patients;
 
 use tauri::Manager;
 
@@ -26,7 +27,15 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![ping, get_db_info])
+        .invoke_handler(tauri::generate_handler![
+            ping,
+            get_db_info,
+            patients::get_patients,
+            patients::get_patient_by_id,
+            patients::create_patient,
+            patients::update_patient,
+            patients::delete_patient,
+        ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement de l'application Tauri");
 }
