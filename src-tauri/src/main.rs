@@ -1,0 +1,32 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod database;
+mod models;
+
+use tauri::Manager;
+
+#[tauri::command]
+fn ping() -> String {
+    "Pong! Backend Rust Tauri & SQLite en cours d'exécution.".to_string()
+}
+
+#[tauri::command]
+fn get_db_info(app_handle: tauri::AppHandle) -> Result<String, String> {
+    let path = database::get_db_path(&app_handle);
+    Ok(format!("hopital.db localisé dans: {}", path.display()))
+}
+
+fn main() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let handle = app.handle();
+            match database::setup_database(&handle) {
+                Ok(msg) => println!("{}", msg),
+                Err(err) => eprintln!("Erreur lors de l'initialisation de SQLite: {}", err),
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![ping, get_db_info])
+        .run(tauri::generate_context!())
+        .expect("Erreur lors du lancement de l'application Tauri");
+}

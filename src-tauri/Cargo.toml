@@ -1,0 +1,23 @@
+[package]
+name = "gestion-patients"
+version = "1.0.0"
+description = "Application locale de gestion de l'accueil et de la prise en charge des patients"
+authors = ["Hôpital"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "1.5.5", features = [] }
+
+[dependencies]
+tauri = { version = "1.6.1", features = [ "dialog-all", "fs-all", "path-all", "shell-open"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+rusqlite = { version = "0.31", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+sha2 = "0.10"
+hex = "0.4"
+
+[features]
+# default feature
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
