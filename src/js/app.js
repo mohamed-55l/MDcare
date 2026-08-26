@@ -1,6 +1,7 @@
 // App Principal & Routeur Single Page Application (100% Hors Ligne)
 
 import { initPatientsModule } from './patients.js';
+import { initPassagesModule } from './passages.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
@@ -8,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSearch();
   initTauriBridge();
   initPatientsModule();
+  initPassagesModule();
 });
 
 // 1. Navigation entre les vues / sections
@@ -56,9 +58,15 @@ function initSearch() {
     searchInput.addEventListener('input', (e) => {
       const query = e.target.value.trim();
       const patientSearchInput = document.getElementById('patient-search-input');
+      const passageSearchInput = document.getElementById('passage-search-input');
+
       if (patientSearchInput) {
         patientSearchInput.value = query;
         patientSearchInput.dispatchEvent(new Event('input'));
+      }
+      if (passageSearchInput) {
+        passageSearchInput.value = query;
+        passageSearchInput.dispatchEvent(new Event('input'));
       }
     });
   }

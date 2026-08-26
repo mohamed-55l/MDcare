@@ -171,7 +171,7 @@
                       <th>Patient</th>
                       <th>Priorité</th>
                       <th>Motif</th>
-                      <th>Statut</th>
+                      <th>Responsable</th>
                     </tr>
                   </thead>
                   <tbody id="dash-passages-tbody">
@@ -208,7 +208,7 @@
           </div>
         </section>
 
-        <!-- View 2: Patients (CRUD & RECHERCHE) -->
+        <!-- View 2: Patients -->
         <section id="patients-view" class="view-panel">
           <div class="page-header">
             <div>
@@ -221,7 +221,6 @@
             </button>
           </div>
 
-          <!-- Toolbar Filtrage Patients -->
           <div class="toolbar-card">
             <div class="search-box">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -232,7 +231,6 @@
             </div>
           </div>
 
-          <!-- Patients Data Table -->
           <div class="widget-card">
             <div class="table-responsive">
               <table class="data-table">
@@ -249,17 +247,69 @@
                   </tr>
                 </thead>
                 <tbody id="patients-table-body">
-                  <tr>
-                    <td colspan="8" class="text-center py-4 text-muted">Chargement des patients...</td>
-                  </tr>
+                  <tr><td colspan="8" class="text-center py-4 text-muted">Chargement des patients...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- Passages & Autres Vues -->
-        <section id="passages-view" class="view-panel"><div class="page-header"><h1>Passages & Consultations</h1></div></section>
+        <!-- View 3: Passages / Consultations (MODULE PASSAGES) -->
+        <section id="passages-view" class="view-panel">
+          <div class="page-header">
+            <div>
+              <h1>Passages & Consultations</h1>
+              <p class="page-desc">Enregistrement des admissions et suivi de la priorité clinique.</p>
+            </div>
+            <button class="btn btn-primary" id="btn-open-add-passage">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nouveau Passage
+            </button>
+          </div>
+
+          <!-- Toolbar Passages -->
+          <div class="toolbar-card flex-wrap">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="passage-search-input" placeholder="Rechercher patient / N° dossier...">
+            </div>
+            <div class="filter-group">
+              <select id="passage-priority-filter" class="form-select-sm">
+                <option value="TOUS">Toutes les priorités</option>
+                <option value="HAUTE">🔴 Haute Priorité</option>
+                <option value="MOYENNE">🟠 Priorité Moyenne</option>
+                <option value="NORMALE">🟢 Priorité Normale</option>
+              </select>
+              <input type="date" id="passage-date-filter" class="form-select-sm">
+              <span class="count-badge" id="passage-count-badge">0 Passage(s)</span>
+            </div>
+          </div>
+
+          <!-- Passages Data Table -->
+          <div class="widget-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date & Heure</th>
+                    <th>N° Dossier</th>
+                    <th>Patient</th>
+                    <th>Priorité</th>
+                    <th>Motif de Consultation</th>
+                    <th>Origine</th>
+                    <th>Technicien</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="passages-table-body">
+                  <tr><td colspan="8" class="text-center py-4 text-muted">Chargement des passages...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Autres Vues -->
         <section id="vitals-view" class="view-panel"><div class="page-header"><h1>Signes Vitaux</h1></div></section>
         <section id="treatments-view" class="view-panel"><div class="page-header"><h1>Traitements Administrés</h1></div></section>
         <section id="orientations-view" class="view-panel"><div class="page-header"><h1>Orientations</h1></div></section>
