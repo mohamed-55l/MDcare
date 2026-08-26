@@ -5,17 +5,21 @@ import { initPassagesModule } from './passages.js';
 import { initVitalsModule } from './vitals.js';
 import { initTreatmentsModule } from './treatments.js';
 import { initOrientationsModule } from './orientations.js';
+import { initTechniciansModule } from './technicians.js';
+import { initAuthModule } from './auth.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initDateDisplay();
   initSearch();
   initTauriBridge();
+  initAuthModule();
   initPatientsModule();
   initPassagesModule();
   initVitalsModule();
   initTreatmentsModule();
   initOrientationsModule();
+  initTechniciansModule();
 });
 
 // 1. Navigation entre les vues / sections
@@ -38,13 +42,6 @@ function initNavigation() {
       }
     });
   });
-
-  const logoutBtn = document.getElementById('logout-btn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      showToast("Déconnexion de la session...", "info");
-    });
-  }
 }
 
 // 2. Affichage de la date courante en français

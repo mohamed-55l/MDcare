@@ -1,6 +1,7 @@
-// Module JavaScript Frontend — Patients (CRUD, Validation, Recherche)
+// Module JavaScript Frontend — Patients (CRUD, Validation, Recherche, Historique Timeline)
 
 import { showToast, openModal, closeModal } from './app.js';
+import { openAddPassageModal } from './passages.js';
 
 let currentPatientsList = [];
 
@@ -33,7 +34,6 @@ export async function loadPatients(search = '') {
     if (window.__TAURI__ && window.__TAURI__.invoke) {
       currentPatientsList = await window.__TAURI__.invoke('get_patients', { search: search || null });
     } else {
-      // Mock data pour le mode prévisualisation navigateur
       currentPatientsList = getMockPatients().filter(p => 
         !search || 
         p.nom.toLowerCase().includes(search.toLowerCase()) || 
@@ -72,6 +72,12 @@ function renderPatientsTable(patients) {
       <td>${escapeHTML(p.origine)}</td>
       <td>${p.telephone ? escapeHTML(p.telephone) : '<span class="text-muted">—</span>'}</td>
       <td class="text-right actions-cell">
+        <button class="btn-icon btn-history" title="Consulter l'historique médical" data-id="${p.id}">
+          📜
+        </button>
+        <button class="btn-icon btn-new-visit" title="Créer un nouveau passage" data-id="${p.id}">
+          📝
+        </button>
         <button class="btn-icon btn-edit" title="Modifier" data-id="${p.id}">
           ✏️
         </button>
@@ -83,6 +89,20 @@ function renderPatientsTable(patients) {
   `).join('');
 
   // Attacher les évènements d'action
+  tbody.querySelectorAll('.btn-history').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = parseInt(btn.getAttribute('data-id'), 10);
+      openPatientHistoryModal(id);
+    });
+  });
+
+  tbody.querySelectorAll('.btn-new-visit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = parseInt(btn.getAttribute('data-id'), 10);
+      openAddPassageModal(id);
+    });
+  });
+
   tbody.querySelectorAll('.btn-edit').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = parseInt(btn.getAttribute('data-id'), 10);
@@ -97,6 +117,117 @@ function renderPatientsTable(patients) {
       confirmDeletePatient(id, name);
     });
   });
+}
+
+// Modal Historique Chronologique Complet du Patient
+export async function openPatientHistoryModal(patientId) {
+  try {
+    let data = null;
+    if (window.__TAURI__ && window.__TAURI__.invoke) {
+      data = await window.__TAURI__.invoke('get_patient_full_history', { patientId });
+    } else {
+      data = getMockHistoryData(patientId);
+    }
+
+    const { patient, passages } = data;
+
+    const passagesHTML = passages.length === 0 ? `
+      <div class="empty-history text-center py-4 text-muted">
+        <p>Aucun passage ni admission enregistré pour ce patient.</p>
+      </div>
+    ` : passages.map(item => {
+      const p = item.passage;
+      const vitals = item.vitals || [];
+      const treatments = item.treatments || [];
+      const ori = item.orientation;
+
+      const vitalsHTML = vitals.length === 0 ? '<p class="text-muted text-xs">Aucune constante saisie.</p>' : vitals.map(v => `
+        <div class="history-sub-card">
+          <div class="history-sub-title">🩺 Signes vitaux (${formatDateTime(v.date_mesure)})</div>
+          <div class="history-vitals-grid">
+            <span>🩸 TA: <strong>${v.ta_systolique || '—'}/${v.ta_diastolique || '—'} mmHg</strong></span>
+            <span>🌡️ Temp: <strong>${v.temperature ? `${v.temperature}°C` : '—'}</strong></span>
+            <span>🫁 SpO₂: <strong>${v.spo2 ? `${v.spo2}%` : '—'}</strong></span>
+            <span>❤️ FC: <strong>${v.fc ? `${v.fc} bpm` : '—'}</strong></span>
+            <span>💨 FR: <strong>${v.fr ? `${v.fr} c/min` : '—'}</strong></span>
+            <span>❤️🩹 ECG: <strong>${v.ecg}</strong></span>
+          </div>
+          ${v.observation ? `<p class="history-obs">Notes: ${escapeHTML(v.observation)}</p>` : ''}
+        </div>
+      `).join('');
+
+      const treatmentsHTML = treatments.length === 0 ? '<p class="text-muted text-xs">Aucun traitement administré.</p>' : treatments.map(t => `
+        <div class="history-sub-card">
+          <div class="history-sub-title">💊 Traitement (${formatDateTime(t.date_administration)})</div>
+          <p><strong>${escapeHTML(t.nom_traitement)}</strong> — Dose: ${escapeHTML(t.dose)} (${escapeHTML(t.voie_administration)})</p>
+          ${t.observation ? `<p class="history-obs">Notes: ${escapeHTML(t.observation)}</p>` : ''}
+        </div>
+      `).join('');
+
+      const orientationHTML = !ori ? '<p class="text-muted text-xs">Patient non encore orienté.</p>' : `
+        <div class="history-sub-card border-purple-light">
+          <div class="history-sub-title">🏥 Orientation (${formatDateTime(ori.date_orientation)})</div>
+          <p>Destination: <span class="badge-dest">${escapeHTML(ori.destination_nom || '—')}</span></p>
+          ${ori.observation ? `<p class="history-obs">Notes: ${escapeHTML(ori.observation)}</p>` : ''}
+        </div>
+      `;
+
+      return `
+        <div class="history-timeline-item">
+          <div class="timeline-badge ${p.niveau_priorite.toLowerCase()}">
+            ${p.niveau_priorite === 'HAUTE' ? '🔴' : p.niveau_priorite === 'MOYENNE' ? '🟠' : '🟢'}
+          </div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <h3>Passage du ${formatDateTime(p.date_arrivee)}</h3>
+              <span class="badge-priority ${p.niveau_priorite.toLowerCase()}">${p.niveau_priorite}</span>
+            </div>
+            <p class="motif-text"><strong>Motif:</strong> ${escapeHTML(p.motif_consultation)}</p>
+            <p class="origin-text"><strong>Origine:</strong> ${escapeHTML(p.origine)} | <strong>Responsable:</strong> ${escapeHTML(p.technicien_nom || 'Admin')}</p>
+            ${p.observation ? `<p class="history-obs">Observation: ${escapeHTML(p.observation)}</p>` : ''}
+
+            <div class="history-section-blocks">
+              ${vitalsHTML}
+              ${treatmentsHTML}
+              ${orientationHTML}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const html = `
+      <div class="patient-history-container">
+        <!-- En-tête Administratif du Patient -->
+        <div class="patient-info-banner mb-4">
+          <div class="patient-info-main">
+            <h2>[${escapeHTML(patient.numero_dossier)}] ${escapeHTML(patient.nom.toUpperCase())} ${escapeHTML(patient.prenom)}</h2>
+            <div class="patient-tags">
+              <span class="badge-age">${patient.age} an(s) (${formatDate(patient.date_naissance)})</span>
+              <span class="badge-sex">${patient.sexe === 'M' ? '👨 Masculin' : patient.sexe === 'F' ? '👩 Féminin' : '👤 Autre'}</span>
+              <span>📍 ${escapeHTML(patient.origine)}</span>
+              <span>📞 ${patient.telephone ? escapeHTML(patient.telephone) : 'Non renseigné'}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chronologie des Passages -->
+        <div class="history-timeline">
+          ${passagesHTML}
+        </div>
+
+        <div class="form-actions mt-4">
+          <button class="btn btn-outline" id="modal-cancel-btn">Fermer le Dossier</button>
+        </div>
+      </div>
+    `;
+
+    openModal(`Dossier & Historique — ${patient.nom.toUpperCase()} ${patient.prenom}`, html);
+    document.getElementById('modal-cancel-btn')?.addEventListener('click', closeModal);
+
+  } catch (err) {
+    showToast(`Erreur historique: ${err}`, "error");
+  }
 }
 
 // Formulaire Ajout Patient
@@ -333,6 +464,12 @@ function formatDate(dateStr) {
   return dateStr;
 }
 
+function formatDateTime(str) {
+  if (!str) return '—';
+  const d = new Date(str);
+  return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 function formatSexe(sexe) {
   if (sexe === 'M') return '<span class="badge-sex m">👨 M</span>';
   if (sexe === 'F') return '<span class="badge-sex f">👩 F</span>';
@@ -351,4 +488,18 @@ function getMockPatients() {
     { id: 1, numero_dossier: 'PAT-2026-0001', nom: 'BENALI', prenom: 'Mohamed', date_naissance: '1985-04-12', age: 41, sexe: 'M', origine: 'Alger', telephone: '0550 12 34 56' },
     { id: 2, numero_dossier: 'PAT-2026-0002', nom: 'KHALDI', prenom: 'Amina', date_naissance: '1992-11-25', age: 33, sexe: 'F', origine: 'Oran', telephone: '0661 98 76 54' },
   ];
+}
+
+function getMockHistoryData(id) {
+  return {
+    patient: { id: 1, numero_dossier: 'PAT-2026-0001', nom: 'BENALI', prenom: 'Mohamed', date_naissance: '1985-04-12', age: 41, sexe: 'M', origine: 'Alger', telephone: '0550 12 34 56' },
+    passages: [
+      {
+        passage: { id: 1, date_arrivee: new Date().toISOString(), origine: 'Urgences', motif_consultation: 'Douleurs thoraciques aiguës', niveau_priorite: 'HAUTE', technicien_nom: 'Admin' },
+        vitals: [{ date_mesure: new Date().toISOString(), ta_systolique: 120, ta_diastolique: 80, temperature: 37.2, spo2: 98, fc: 72, fr: 16, ecg: 'NORMAL' }],
+        treatments: [{ date_administration: new Date().toISOString(), nom_traitement: 'Paracétamol', dose: '1g', voie_administration: 'IV' }],
+        orientation: { date_orientation: new Date().toISOString(), destination_nom: 'Cardiologie' }
+      }
+    ]
+  };
 }

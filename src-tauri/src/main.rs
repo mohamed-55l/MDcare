@@ -1,10 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod database;
+mod history;
 mod models;
 mod orientations;
 mod passages;
 mod patients;
+mod technicians;
 mod treatments;
 mod vitals;
 
@@ -60,6 +62,13 @@ fn main() {
             orientations::create_orientation,
             orientations::update_orientation,
             orientations::delete_orientation,
+            technicians::login,
+            technicians::get_technicians,
+            technicians::create_technician,
+            technicians::update_technician,
+            technicians::change_password,
+            technicians::delete_technician,
+            history::get_patient_full_history,
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement de l'application Tauri");
