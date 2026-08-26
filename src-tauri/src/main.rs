@@ -2,6 +2,7 @@
 
 mod database;
 mod models;
+mod orientations;
 mod passages;
 mod patients;
 mod treatments;
@@ -53,6 +54,12 @@ fn main() {
             treatments::create_treatment,
             treatments::update_treatment,
             treatments::delete_treatment,
+            orientations::get_destinations,
+            orientations::create_destination,
+            orientations::get_orientations,
+            orientations::create_orientation,
+            orientations::update_orientation,
+            orientations::delete_orientation,
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement de l'application Tauri");

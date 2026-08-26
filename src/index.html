@@ -355,7 +355,7 @@
           </div>
         </section>
 
-        <!-- View 5: Traitements Administrés (MODULE TRAITEMENTS) -->
+        <!-- View 5: Traitements -->
         <section id="treatments-view" class="view-panel">
           <div class="page-header">
             <div>
@@ -401,8 +401,56 @@
           </div>
         </section>
 
+        <!-- View 6: Orientations (MODULE ORIENTATIONS) -->
+        <section id="orientations-view" class="view-panel">
+          <div class="page-header">
+            <div>
+              <h1>Orientations Hospitalières</h1>
+              <p class="page-desc">Orientation des patients vers les services de destination et sorties.</p>
+            </div>
+            <div class="flex-gap-sm">
+              <button class="btn btn-outline" id="btn-open-manage-destinations">
+                ⚙️ Destinations
+              </button>
+              <button class="btn btn-primary" id="btn-open-add-orientation">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+                Orienter un Patient
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar-card">
+            <div class="search-box">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="orientation-search-input" placeholder="Rechercher par patient, N° dossier ou service...">
+            </div>
+            <div class="filter-box">
+              <span class="count-badge" id="orientation-count-badge">0 Orientation(s)</span>
+            </div>
+          </div>
+
+          <div class="widget-card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date & Heure</th>
+                    <th>Passage ID</th>
+                    <th>Destination Atteinte</th>
+                    <th>Responsable</th>
+                    <th>Observations</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="orientations-table-body">
+                  <tr><td colspan="6" class="text-center py-4 text-muted">Chargement des orientations...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <!-- Autres Vues -->
-        <section id="orientations-view" class="view-panel"><div class="page-header"><h1>Orientations</h1></div></section>
         <section id="technicians-view" class="view-panel"><div class="page-header"><h1>Techniciens</h1></div></section>
         <section id="stats-view" class="view-panel"><div class="page-header"><h1>Statistiques</h1></div></section>
         <section id="settings-view" class="view-panel"><div class="page-header"><h1>Paramètres & Sauvegarde</h1></div></section>

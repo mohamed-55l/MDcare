@@ -4,6 +4,7 @@ import { initPatientsModule } from './patients.js';
 import { initPassagesModule } from './passages.js';
 import { initVitalsModule } from './vitals.js';
 import { initTreatmentsModule } from './treatments.js';
+import { initOrientationsModule } from './orientations.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPassagesModule();
   initVitalsModule();
   initTreatmentsModule();
+  initOrientationsModule();
 });
 
 // 1. Navigation entre les vues / sections
@@ -65,6 +67,7 @@ function initSearch() {
       const passageSearchInput = document.getElementById('passage-search-input');
       const vitalsSearchInput = document.getElementById('vitals-search-input');
       const treatmentSearchInput = document.getElementById('treatment-search-input');
+      const orientationSearchInput = document.getElementById('orientation-search-input');
 
       if (patientSearchInput) {
         patientSearchInput.value = query;
@@ -81,6 +84,10 @@ function initSearch() {
       if (treatmentSearchInput) {
         treatmentSearchInput.value = query;
         treatmentSearchInput.dispatchEvent(new Event('input'));
+      }
+      if (orientationSearchInput) {
+        orientationSearchInput.value = query;
+        orientationSearchInput.dispatchEvent(new Event('input'));
       }
     });
   }
