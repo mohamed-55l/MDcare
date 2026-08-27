@@ -1,11 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod backup;
 mod database;
 mod history;
 mod models;
 mod orientations;
 mod passages;
 mod patients;
+mod stats;
 mod technicians;
 mod treatments;
 mod vitals;
@@ -36,39 +38,54 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             ping,
             get_db_info,
+            // Patients
             patients::get_patients,
             patients::get_patient_by_id,
             patients::create_patient,
             patients::update_patient,
             patients::delete_patient,
+            // Passages
             passages::get_passages,
             passages::get_passages_by_patient,
             passages::create_passage,
             passages::update_passage,
             passages::delete_passage,
             passages::get_dashboard_stats,
+            // Signes Vitaux
             vitals::get_vitals_by_passage,
             vitals::get_latest_vitals,
             vitals::create_vitals,
             vitals::delete_vitals,
+            // Traitements
             treatments::get_treatments_by_passage,
             treatments::get_latest_treatments,
             treatments::create_treatment,
             treatments::update_treatment,
             treatments::delete_treatment,
+            // Orientations
             orientations::get_destinations,
             orientations::create_destination,
             orientations::get_orientations,
             orientations::create_orientation,
             orientations::update_orientation,
             orientations::delete_orientation,
+            // Techniciens & Auth
             technicians::login,
             technicians::get_technicians,
             technicians::create_technician,
             technicians::update_technician,
             technicians::change_password,
             technicians::delete_technician,
+            // Historique
             history::get_patient_full_history,
+            // Statistiques
+            stats::get_advanced_stats,
+            // Sauvegarde & Restauration
+            backup::get_database_path,
+            backup::create_backup,
+            backup::list_backups,
+            backup::restore_backup,
+            backup::delete_backup,
         ])
         .run(tauri::generate_context!())
         .expect("Erreur lors du lancement de l'application Tauri");

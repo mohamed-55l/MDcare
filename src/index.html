@@ -518,9 +518,180 @@
           </div>
         </section>
 
-        <!-- Autres Vues -->
-        <section id="stats-view" class="view-panel"><div class="page-header"><h1>Statistiques</h1></div></section>
-        <section id="settings-view" class="view-panel"><div class="page-header"><h1>Paramètres & Sauvegarde</h1></div></section>
+        <!-- View 8: Statistiques (MODULE STATISTIQUES HORS-LIGNE) -->
+        <section id="stats-view" class="view-panel">
+          <div class="page-header">
+            <div>
+              <h1>Statistiques Globales & Indicateurs Cliniques</h1>
+              <p class="page-desc">Analyse d'activité, fréquentation et répartition des prises en charge hospitalières.</p>
+            </div>
+            <button class="btn btn-outline" id="btn-refresh-stats">
+              🔄 Actualiser
+            </button>
+          </div>
+
+          <!-- KPI Cards Grid -->
+          <div class="kpi-grid mb-4">
+            <div class="kpi-card border-blue">
+              <div class="kpi-icon blue">👥</div>
+              <div class="kpi-data">
+                <span class="kpi-title">Total Patients</span>
+                <span class="kpi-value" id="stat-total-patients">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card border-teal">
+              <div class="kpi-icon teal">📄</div>
+              <div class="kpi-data">
+                <span class="kpi-title">Total Passages</span>
+                <span class="kpi-value" id="stat-total-passages">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card border-purple">
+              <div class="kpi-icon purple">📅</div>
+              <div class="kpi-data">
+                <span class="kpi-title">Passages Ce Mois</span>
+                <span class="kpi-value" id="stat-passages-month">0</span>
+              </div>
+            </div>
+
+            <div class="kpi-card border-red">
+              <div class="kpi-icon red">🔴</div>
+              <div class="kpi-data">
+                <span class="kpi-title">Taux Haute Priorité</span>
+                <span class="kpi-value" id="stat-priority-high-percent">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Widgets Grid -->
+          <div class="stats-charts-grid">
+            
+            <!-- Chart 1: Evolution fréquentation -->
+            <div class="widget-card flex-2">
+              <div class="widget-header">
+                <h3>📊 Fréquentation des 7 Derniers Jours</h3>
+              </div>
+              <div class="chart-container" id="chart-daily-passages">
+                <div class="text-center py-4 text-muted">Chargement du graphique...</div>
+              </div>
+            </div>
+
+            <!-- Chart 2: Priority breakdown -->
+            <div class="widget-card flex-1">
+              <div class="widget-header">
+                <h3>🍕 Répartition par Niveau d'Urgence</h3>
+              </div>
+              <div class="chart-container" id="chart-priority-donut">
+                <div class="text-center py-4 text-muted">Chargement du graphique...</div>
+              </div>
+            </div>
+
+            <!-- Chart 3: Destinations breakdown -->
+            <div class="widget-card flex-1">
+              <div class="widget-header">
+                <h3>🏢 Répartition par Destination</h3>
+              </div>
+              <div class="chart-container" id="chart-destinations-bars">
+                <div class="text-center py-4 text-muted">Chargement des services...</div>
+              </div>
+            </div>
+
+            <!-- Chart 4: Origins breakdown -->
+            <div class="widget-card flex-1">
+              <div class="widget-header">
+                <h3>📍 Top Origines des Patients</h3>
+              </div>
+              <div class="chart-container" id="chart-origins-bars">
+                <div class="text-center py-4 text-muted">Chargement des origines...</div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- View 9: Paramètres & Sauvegarde -->
+        <section id="settings-view" class="view-panel">
+          <div class="page-header">
+            <div>
+              <h1>Paramètres & Sauvegarde</h1>
+              <p class="page-desc">Gestion et sécurisation de la base de données locale SQLite <code>hopital.db</code>.</p>
+            </div>
+          </div>
+
+          <!-- Chemin de la base de données -->
+          <div class="settings-section mb-4">
+            <div class="settings-card">
+              <div class="settings-card-icon blue">🗄️</div>
+              <div class="settings-card-body">
+                <h3>Base de Données Active</h3>
+                <p class="text-muted mb-2">Chemin absolu du fichier SQLite utilisé par l'application.</p>
+                <div class="db-path-box" id="db-path-display">
+                  <code>Chargement...</code>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Actions de Sauvegarde -->
+          <div class="settings-grid mb-4">
+
+            <div class="settings-action-card border-teal">
+              <div class="settings-action-icon">💾</div>
+              <div class="settings-action-body">
+                <h3>Créer une Sauvegarde</h3>
+                <p class="text-muted">Copie physique horodatée de <code>hopital.db</code> dans le dossier AppData de l'application.</p>
+                <button class="btn btn-primary mt-3" id="btn-create-backup">
+                  💾 Sauvegarder Maintenant
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-action-card border-purple">
+              <div class="settings-action-icon">📦</div>
+              <div class="settings-action-body">
+                <h3>Informations Système</h3>
+                <p class="text-muted">État du système et informations sur l'application.</p>
+                <div class="system-info-list mt-3">
+                  <div class="sys-info-row">
+                    <span class="sys-info-label">Version App</span>
+                    <span class="sys-info-value">GestionPatients v1.0</span>
+                  </div>
+                  <div class="sys-info-row">
+                    <span class="sys-info-label">Mode</span>
+                    <span class="sys-info-value offline-badge">100% Hors-Ligne</span>
+                  </div>
+                  <div class="sys-info-row">
+                    <span class="sys-info-label">Technologie</span>
+                    <span class="sys-info-value">Tauri + Rust + SQLite</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Liste des Sauvegardes -->
+          <div class="widget-card">
+            <div class="widget-header">
+              <h3>📋 Historique des Sauvegardes</h3>
+              <button class="btn btn-sm btn-outline" id="btn-refresh-backups">🔄 Rafraîchir</button>
+            </div>
+
+            <div id="backups-list-container">
+              <div class="text-center py-4 text-muted">Chargement des sauvegardes...</div>
+            </div>
+
+            <!-- Zone Restauration -->
+            <div class="restore-info-banner mt-4">
+              <span>⚠️</span>
+              <p>
+                La restauration remplacera définitivement la base de données active par la sauvegarde sélectionnée.
+                Une <strong>sauvegarde de sécurité automatique</strong> est créée avant toute restauration.
+              </p>
+            </div>
+          </div>
+        </section>
 
       </div>
     </div>

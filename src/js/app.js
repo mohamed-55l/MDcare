@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initTreatmentsModule();
   initOrientationsModule();
   initTechniciansModule();
+  initStatsModule();
+  initSettingsModule();
 
   console.log("GestionPatients App Ready!");
 });
@@ -49,6 +51,9 @@ function initNavigation() {
       const targetPanel = document.getElementById(`${viewTarget}-view`);
       if (targetPanel) {
         targetPanel.classList.add('active');
+        if (viewTarget === 'stats') {
+          loadAdvancedStats();
+        }
       }
     });
   });
@@ -156,19 +161,11 @@ function initAuthModule() {
     await attemptLogin(username, password);
   };
 
-  if (loginForm) {
-    loginForm.addEventListener('submit', handleLoginSubmit);
-  }
-  if (loginBtn) {
-    loginBtn.addEventListener('click', handleLoginSubmit);
-  }
+  if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+  if (loginBtn) loginBtn.addEventListener('click', handleLoginSubmit);
 
   const logoutBtn = document.getElementById('logout-btn');
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
-      logout();
-    });
-  }
+  if (logoutBtn) logoutBtn.addEventListener('click', logout);
 }
 
 async function attemptLogin(username, password) {
@@ -184,10 +181,7 @@ async function attemptLogin(username, password) {
     let user = null;
 
     if (window.__TAURI__ && window.__TAURI__.invoke) {
-      user = await window.__TAURI__.invoke('login', {
-        nomUtilisateur: username,
-        motDePasse: password
-      });
+      user = await window.__TAURI__.invoke('login', { nomUtilisateur: username, motDePasse: password });
     } else {
       if (username.toLowerCase() === 'admin' && password === 'admin123') {
         user = { id: 1, nom: 'Administrateur', prenom: 'Système', role: 'admin', nom_utilisateur: 'admin' };
@@ -198,9 +192,7 @@ async function attemptLogin(username, password) {
 
     setCurrentUserSession(user);
     const overlay = document.getElementById('login-overlay');
-    if (overlay) {
-      overlay.classList.remove('active');
-    }
+    if (overlay) overlay.classList.remove('active');
     showToast(`Bienvenue, ${user.prenom} ${user.nom.toUpperCase()} !`, "success");
 
   } catch (err) {
@@ -214,9 +206,7 @@ async function attemptLogin(username, password) {
 function logout() {
   currentUserSession = null;
   const overlay = document.getElementById('login-overlay');
-  if (overlay) {
-    overlay.classList.add('active');
-  }
+  if (overlay) overlay.classList.add('active');
   showToast("Vous avez été déconnecté.", "info");
 }
 
@@ -1965,7 +1955,154 @@ function confirmDeleteTechnician(id) {
 }
 
 // ==========================================================================
-// 10. Fonctions Utilitaires & Mock Fallback
+// 10. Module Statistiques & Graphiques (100% Offline Vanilla SVG)
+// ==========================================================================
+function initStatsModule() {
+  const refreshBtn = document.getElementById('btn-refresh-stats');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => loadAdvancedStats());
+  }
+}
+
+async function loadAdvancedStats() {
+  try {
+    let stats = null;
+    if (window.__TAURI__ && window.__TAURI__.invoke) {
+      stats = await window.__TAURI__.invoke('get_advanced_stats');
+    } else {
+      stats = getMockAdvancedStats();
+    }
+
+    document.getElementById('stat-total-patients').textContent = stats.total_patients;
+    document.getElementById('stat-total-passages').textContent = stats.total_passages;
+    document.getElementById('stat-passages-month').textContent = stats.passages_this_month;
+    document.getElementById('stat-priority-high-percent').textContent = `${stats.priority_high_percent}%`;
+
+    renderDailyPassagesChart(stats.passages_by_day || []);
+    renderPriorityDonutChart(stats.priority_high, stats.priority_medium, stats.priority_normal);
+    renderDestinationsChart(stats.destinations || []);
+    renderOriginsChart(stats.origins || []);
+  } catch (err) {
+    console.error('Erreur statistiques:', err);
+  }
+}
+
+function renderDailyPassagesChart(daysList) {
+  const container = document.getElementById('chart-daily-passages');
+  if (!container) return;
+
+  if (daysList.length === 0) {
+    container.innerHTML = `<p class="text-center py-4 text-muted">Aucune donnée de fréquentation disponible.</p>`;
+    return;
+  }
+
+  const maxVal = Math.max(...daysList.map(d => d.count), 1);
+  const rows = daysList.map(d => {
+    const pct = Math.round((d.count / maxVal) * 100);
+    return `
+      <div class="bar-chart-row">
+        <div class="bar-chart-label-row">
+          <span>📅 ${d.date}</span>
+          <span>${d.count} passage(s)</span>
+        </div>
+        <div class="bar-chart-track">
+          <div class="bar-chart-fill" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `<div class="custom-bar-chart">${rows}</div>`;
+}
+
+function renderPriorityDonutChart(high, medium, normal) {
+  const container = document.getElementById('chart-priority-donut');
+  if (!container) return;
+
+  const total = high + medium + normal || 1;
+  const pHigh = Math.round((high / total) * 100);
+  const pMed = Math.round((medium / total) * 100);
+  const pNorm = Math.round((normal / total) * 100);
+
+  container.innerHTML = `
+    <div class="priority-summary">
+      <div class="priority-item high">
+        <div class="priority-label">🔴 Haute Priorité (${pHigh}%)</div>
+        <div class="priority-bar"><div class="fill" style="width: ${pHigh}%"></div></div>
+        <div class="priority-count">${high} passage(s)</div>
+      </div>
+      <div class="priority-item medium">
+        <div class="priority-label">🟠 Priorité Moyenne (${pMed}%)</div>
+        <div class="priority-bar"><div class="fill" style="width: ${pMed}%"></div></div>
+        <div class="priority-count">${medium} passage(s)</div>
+      </div>
+      <div class="priority-item normal">
+        <div class="priority-label">🟢 Priorité Normale (${pNorm}%)</div>
+        <div class="priority-bar"><div class="fill" style="width: ${pNorm}%"></div></div>
+        <div class="priority-count">${normal} passage(s)</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDestinationsChart(destList) {
+  const container = document.getElementById('chart-destinations-bars');
+  if (!container) return;
+
+  if (destList.length === 0) {
+    container.innerHTML = `<p class="text-center py-4 text-muted">Aucune orientation enregistrée.</p>`;
+    return;
+  }
+
+  const maxVal = Math.max(...destList.map(d => d.count), 1);
+  const rows = destList.map(d => {
+    const pct = Math.round((d.count / maxVal) * 100);
+    return `
+      <div class="bar-chart-row">
+        <div class="bar-chart-label-row">
+          <span>🏥 ${escapeHTML(d.destination)}</span>
+          <span>${d.count}</span>
+        </div>
+        <div class="bar-chart-track">
+          <div class="bar-chart-fill purple" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `<div class="custom-bar-chart">${rows}</div>`;
+}
+
+function renderOriginsChart(origList) {
+  const container = document.getElementById('chart-origins-bars');
+  if (!container) return;
+
+  if (origList.length === 0) {
+    container.innerHTML = `<p class="text-center py-4 text-muted">Aucune donnée d'origine disponible.</p>`;
+    return;
+  }
+
+  const maxVal = Math.max(...origList.map(o => o.count), 1);
+  const rows = origList.map(o => {
+    const pct = Math.round((o.count / maxVal) * 100);
+    return `
+      <div class="bar-chart-row">
+        <div class="bar-chart-label-row">
+          <span>📍 ${escapeHTML(o.origine)}</span>
+          <span>${o.count} patient(s)</span>
+        </div>
+        <div class="bar-chart-track">
+          <div class="bar-chart-fill teal" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.innerHTML = `<div class="custom-bar-chart">${rows}</div>`;
+}
+
+// ==========================================================================
+// 11. Fonctions Utilitaires & Mock Fallback
 // ==========================================================================
 function calculateAgeFrontend(dobStr) {
   const dob = new Date(dobStr);
@@ -2087,4 +2224,261 @@ function getMockHistoryData(id) {
       }
     ]
   };
+}
+
+function getMockAdvancedStats() {
+  return {
+    total_patients: 12,
+    total_passages: 18,
+    passages_this_month: 15,
+    priority_high_percent: 22.0,
+    priority_high: 4,
+    priority_medium: 6,
+    priority_normal: 8,
+    passages_by_day: [
+      { date: '2026-08-20', count: 2 },
+      { date: '2026-08-21', count: 4 },
+      { date: '2026-08-22', count: 1 },
+      { date: '2026-08-23', count: 3 },
+      { date: '2026-08-24', count: 5 },
+      { date: '2026-08-25', count: 2 },
+      { date: '2026-08-26', count: 6 }
+    ],
+    destinations: [
+      { destination: 'Urgences', count: 8 },
+      { destination: 'Cardiologie', count: 4 },
+      { destination: 'Hospitalisation', count: 3 },
+      { destination: 'Retour à domicile', count: 3 }
+    ],
+    origins: [
+      { origine: 'Alger', count: 7 },
+      { origine: 'Oran', count: 3 },
+      { origine: 'Constantine', count: 2 }
+    ]
+  };
+}
+
+// ==========================================================================
+// 12. Module Paramètres & Sauvegarde SQLite
+// ==========================================================================
+function initSettingsModule() {
+  // Chargement automatique quand la vue est activée via la navigation
+  const settingsNavBtn = document.querySelector('[data-view="settings"]');
+  if (settingsNavBtn) {
+    settingsNavBtn.addEventListener('click', () => {
+      loadSettingsView();
+    });
+  }
+
+  // Bouton Sauvegarder Maintenant
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'btn-create-backup') {
+      runCreateBackup();
+    }
+    if (e.target && e.target.id === 'btn-refresh-backups') {
+      loadBackupsList();
+    }
+  });
+}
+
+async function loadSettingsView() {
+  await loadDatabasePath();
+  await loadBackupsList();
+}
+
+async function loadDatabasePath() {
+  const el = document.getElementById('db-path-display');
+  if (!el) return;
+
+  try {
+    if (window.__TAURI__ && window.__TAURI__.invoke) {
+      const path = await window.__TAURI__.invoke('get_database_path');
+      el.innerHTML = `<code>${escapeHTML(path)}</code>`;
+    } else {
+      el.innerHTML = `<code>Mode navigateur — hopital.db géré par Tauri Desktop uniquement</code>`;
+    }
+  } catch (err) {
+    el.innerHTML = `<code class="text-muted">Impossible de récupérer le chemin: ${err}</code>`;
+  }
+}
+
+async function runCreateBackup() {
+  const btn = document.getElementById('btn-create-backup');
+  if (btn) {
+    btn.textContent = '⏳ Sauvegarde en cours...';
+    btn.disabled = true;
+  }
+
+  try {
+    if (window.__TAURI__ && window.__TAURI__.invoke) {
+      const result = await window.__TAURI__.invoke('create_backup');
+      showToast(`✅ Sauvegarde créée: ${result.filename} (${formatFileSize(result.size_bytes)})`, 'success');
+      await loadBackupsList();
+    } else {
+      showToast('ℹ️ Sauvegarde disponible uniquement dans l\'application Tauri Desktop.', 'warning');
+    }
+  } catch (err) {
+    showToast(`❌ Erreur lors de la sauvegarde: ${err}`, 'error');
+  } finally {
+    if (btn) {
+      btn.textContent = '💾 Sauvegarder Maintenant';
+      btn.disabled = false;
+    }
+  }
+}
+
+async function loadBackupsList() {
+  const container = document.getElementById('backups-list-container');
+  if (!container) return;
+
+  try {
+    let backups = [];
+    if (window.__TAURI__ && window.__TAURI__.invoke) {
+      backups = await window.__TAURI__.invoke('list_backups');
+    } else {
+      // Mode navigateur: liste simulée
+      backups = [
+        { filename: 'hopital_backup_20260826_180000.db', path: '/mock/path', size_bytes: 204800, modified: '26/08/2026 à 18:00' },
+        { filename: 'hopital_backup_20260825_120000.db', path: '/mock/path2', size_bytes: 196608, modified: '25/08/2026 à 12:00' },
+      ];
+    }
+
+    if (backups.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-4 text-muted">
+          <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">💾</div>
+          <p>Aucune sauvegarde disponible.<br>Cliquez sur <strong>"Sauvegarder Maintenant"</strong> pour créer votre première sauvegarde.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const tableHTML = `
+      <div class="table-responsive">
+        <table class="backups-table">
+          <thead>
+            <tr>
+              <th>Nom du fichier</th>
+              <th>Date</th>
+              <th>Taille</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${backups.map(b => `
+              <tr>
+                <td><span class="backup-filename">📁 ${escapeHTML(b.filename)}</span></td>
+                <td>${escapeHTML(b.modified)}</td>
+                <td><span class="backup-size">${formatFileSize(b.size_bytes)}</span></td>
+                <td class="text-right">
+                  <button class="btn btn-sm btn-outline btn-restore-backup" 
+                    data-path="${escapeHTML(b.path)}" 
+                    data-name="${escapeHTML(b.filename)}"
+                    title="Restaurer cette sauvegarde">
+                    🔄 Restaurer
+                  </button>
+                  <button class="btn-icon btn-delete-backup" 
+                    data-path="${escapeHTML(b.path)}"
+                    data-name="${escapeHTML(b.filename)}"
+                    title="Supprimer">
+                    🗑️
+                  </button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    container.innerHTML = tableHTML;
+
+    // Event listeners restauration
+    container.querySelectorAll('.btn-restore-backup').forEach(btn => {
+      btn.addEventListener('click', () => {
+        confirmRestoreBackup(btn.getAttribute('data-path'), btn.getAttribute('data-name'));
+      });
+    });
+
+    // Event listeners suppression
+    container.querySelectorAll('.btn-delete-backup').forEach(btn => {
+      btn.addEventListener('click', () => {
+        confirmDeleteBackup(btn.getAttribute('data-path'), btn.getAttribute('data-name'));
+      });
+    });
+
+  } catch (err) {
+    container.innerHTML = `<p class="text-center py-4 text-danger">Erreur: ${err}</p>`;
+  }
+}
+
+function confirmRestoreBackup(backupPath, backupName) {
+  const html = `
+    <div class="confirm-dialog">
+      <div class="restore-info-banner mb-4">
+        <span>⚠️</span>
+        <p>
+          Vous allez restaurer la base de données depuis:<br>
+          <strong>${escapeHTML(backupName)}</strong><br><br>
+          Une <strong>sauvegarde de sécurité automatique</strong> sera créée avant la restauration.
+          L'application devra être <strong>relancée</strong> après la restauration pour que les changements soient pris en compte.
+        </p>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-outline" id="cancel-restore">Annuler</button>
+        <button class="btn btn-danger" id="confirm-restore">⚠️ Oui, Restaurer</button>
+      </div>
+    </div>
+  `;
+
+  openModal('Confirmation de Restauration', html);
+  document.getElementById('cancel-restore')?.addEventListener('click', closeModal);
+  document.getElementById('confirm-restore')?.addEventListener('click', async () => {
+    try {
+      if (window.__TAURI__ && window.__TAURI__.invoke) {
+        await window.__TAURI__.invoke('restore_backup', { backupPath });
+        closeModal();
+        showToast('✅ Base restaurée ! Veuillez relancer l\'application.', 'success');
+      } else {
+        closeModal();
+        showToast('ℹ️ Restauration disponible uniquement dans Tauri Desktop.', 'warning');
+      }
+    } catch (err) {
+      showToast(`❌ Erreur lors de la restauration: ${err}`, 'error');
+    }
+  });
+}
+
+function confirmDeleteBackup(backupPath, backupName) {
+  const html = `
+    <div class="confirm-dialog">
+      <p class="mb-4">Supprimer définitivement la sauvegarde:<br><strong>${escapeHTML(backupName)}</strong> ?</p>
+      <div class="form-actions">
+        <button class="btn btn-outline" id="cancel-delete-backup">Annuler</button>
+        <button class="btn btn-danger" id="confirm-delete-backup">🗑️ Supprimer</button>
+      </div>
+    </div>
+  `;
+
+  openModal('Supprimer une Sauvegarde', html);
+  document.getElementById('cancel-delete-backup')?.addEventListener('click', closeModal);
+  document.getElementById('confirm-delete-backup')?.addEventListener('click', async () => {
+    try {
+      if (window.__TAURI__ && window.__TAURI__.invoke) {
+        await window.__TAURI__.invoke('delete_backup', { backupPath });
+      }
+      closeModal();
+      showToast(`Sauvegarde ${backupName} supprimée.`, 'warning');
+      await loadBackupsList();
+    } catch (err) {
+      showToast(`❌ Erreur: ${err}`, 'error');
+    }
+  });
+}
+
+function formatFileSize(bytes) {
+  if (!bytes || bytes === 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(1024));
+  return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
 }
