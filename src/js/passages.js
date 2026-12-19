@@ -48,7 +48,7 @@ export async function loadPassages(search = '', priority = 'TOUS', dateFilter = 
         dateFilter: dateFilter || null,
       });
     } else {
-      currentPassagesList = getMockPassages().filter(p => 
+      currentPassagesList = getMockPassages().filter(p =>
         (!search || p.patient_nom.toLowerCase().includes(search.toLowerCase()) || p.patient_numero_dossier.toLowerCase().includes(search.toLowerCase())) &&
         (priority === 'TOUS' || p.niveau_priorite === priority)
       );
@@ -154,6 +154,11 @@ export async function openAddPassageModal(preselectedPatientId = null) {
         <textarea id="passage-observation" rows="2" placeholder="Remarques éventuelles..."></textarea>
       </div>
 
+      <div class="form-group form-full">
+        <label>Nom du médecin</label>
+        <input type="text" id="passage-medecin" placeholder="Médecin responsable">
+      </div>
+
       <div class="form-actions form-full">
         <button type="button" class="btn btn-outline" id="modal-cancel-btn">Annuler</button>
         <button type="submit" class="btn btn-primary">Enregistrer le Passage</button>
@@ -188,12 +193,13 @@ export async function openAddPassageModal(preselectedPatientId = null) {
     const niveau_priorite = document.getElementById('passage-priorite').value;
     const motif_consultation = document.getElementById('passage-motif').value;
     const observation = document.getElementById('passage-observation').value || null;
+    const medecin_nom = document.getElementById('passage-medecin').value.trim() || null;
     const technicien_id = 1; // Technicien courant (ID 1 Admin par défaut)
 
     try {
       if (window.__TAURI__ && window.__TAURI__.invoke) {
         await window.__TAURI__.invoke('create_passage', {
-          patientId: patient_id, origine, motifConsultation: motif_consultation, niveauPriorite: niveau_priorite, observation, technicienId: technicien_id
+          patientId: patient_id, origine, motifConsultation: motif_consultation, niveauPriorite: niveau_priorite, observation, technicienId: technicien_id, medecinNom: medecin_nom
         });
       } else {
         currentPassagesList.unshift({

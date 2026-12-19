@@ -38,6 +38,7 @@ pub fn get_vitals_by_passage(app_handle: AppHandle, passage_id: i64) -> Result<V
                 date_mesure: row.get(10)?,
                 technicien_id: row.get(11)?,
                 technicien_nom: Some(row.get(12)?),
+                examens_complementaires: None, gad: None,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -81,8 +82,8 @@ pub fn get_latest_vitals(app_handle: AppHandle, search: Option<String>) -> Resul
 
     let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
 
-    let iter = if !params_vec.is_empty() {
-        stmt.query_map([&params_vec[0]], |row| {
+    let iter = stmt
+        .query_map(rusqlite::params_from_iter(&params_vec), |row| {
             Ok(SignesVitaux {
                 id: Some(row.get(0)?),
                 passage_id: row.get(1)?,
@@ -97,29 +98,10 @@ pub fn get_latest_vitals(app_handle: AppHandle, search: Option<String>) -> Resul
                 date_mesure: row.get(10)?,
                 technicien_id: row.get(11)?,
                 technicien_nom: Some(row.get(12)?),
+                examens_complementaires: None, gad: None,
             })
         })
-        .map_err(|e| e.to_string())?
-    } else {
-        stmt.query_map([], |row| {
-            Ok(SignesVitaux {
-                id: Some(row.get(0)?),
-                passage_id: row.get(1)?,
-                ta_systolique: row.get(2)?,
-                ta_diastolique: row.get(3)?,
-                temperature: row.get(4)?,
-                spo2: row.get(5)?,
-                fc: row.get(6)?,
-                fr: row.get(7)?,
-                ecg: row.get(8)?,
-                observation: row.get(9)?,
-                date_mesure: row.get(10)?,
-                technicien_id: row.get(11)?,
-                technicien_nom: Some(row.get(12)?),
-            })
-        })
-        .map_err(|e| e.to_string())?
-    };
+        .map_err(|e| e.to_string())?;
 
     let mut list = Vec::new();
     for v in iter {
@@ -143,14 +125,22 @@ pub fn create_vitals(
     fr: Option<i32>,
     ecg: String,
     observation: Option<String>,
+    examens_complementaires: Option<String>,
+    gad: Option<String>,
     technicien_id: i64,
 ) -> Result<SignesVitaux, String> {
     let db_path = get_db_path(&app_handle);
     let conn = get_connection(&db_path).map_err(|e| e.to_string())?;
 
+    let ecg_clean = match ecg.trim().to_uppercase().replace('É', "E").as_str() {
+        "NORMAL" => "NORMAL",
+        "ANORMAL" => "ANORMAL",
+        _ => "NON_REALISE",
+    };
+
     conn.execute(
-        "INSERT INTO signes_vitaux (passage_id, ta_systolique, ta_diastolique, temperature, spo2, fc, fr, ecg, observation, technicien_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO signes_vitaux (passage_id, ta_systolique, ta_diastolique, temperature, spo2, fc, fr, ecg, observation, examens_complementaires, gad, technicien_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             passage_id,
             ta_systolique,
@@ -159,8 +149,10 @@ pub fn create_vitals(
             spo2,
             fc,
             fr,
-            ecg.trim(),
+            ecg_clean,
             observation,
+            examens_complementaires,
+            gad,
             technicien_id
         ],
     )
@@ -191,6 +183,7 @@ pub fn create_vitals(
                 date_mesure: row.get(10)?,
                 technicien_id: row.get(11)?,
                 technicien_nom: Some(row.get(12)?),
+                examens_complementaires: None, gad: None,
             })
         },
     )
@@ -206,5 +199,23 @@ pub fn delete_vitals(app_handle: AppHandle, id: i64) -> Result<bool, String> {
         .execute("DELETE FROM signes_vitaux WHERE id = ?1", [id])
         .map_err(|e| format!("Erreur suppression signes vitaux: {}", e))?;
 
+    Ok(rows > 0)
+}
+
+#[tauri::command]
+pub fn update_vitals(
+    app_handle: AppHandle,
+    id: i64,
+    ta_systolique: Option<i32>, ta_diastolique: Option<i32>, temperature: Option<f64>,
+    spo2: Option<i32>, fc: Option<i32>, fr: Option<i32>, ecg: String,
+    observation: Option<String>, examens_complementaires: Option<String>, gad: Option<String>,
+) -> Result<bool, String> {
+    let db_path = get_db_path(&app_handle);
+    let conn = get_connection(&db_path).map_err(|e| e.to_string())?;
+    let ecg_clean = match ecg.trim().to_uppercase().as_str() { "NORMAL" => "NORMAL", "ANORMAL" => "ANORMAL", _ => "NON_REALISE" };
+    let rows = conn.execute(
+        "UPDATE signes_vitaux SET ta_systolique=?1, ta_diastolique=?2, temperature=?3, spo2=?4, fc=?5, fr=?6, ecg=?7, observation=?8, examens_complementaires=?9, gad=?10 WHERE id=?11",
+        params![ta_systolique, ta_diastolique, temperature, spo2, fc, fr, ecg_clean, observation, examens_complementaires, gad, id],
+    ).map_err(|e| format!("Erreur modification signes vitaux: {}", e))?;
     Ok(rows > 0)
 }

@@ -63,6 +63,7 @@ function renderVitalsTable(list) {
       <td>${formatECGBadge(v.ecg)}</td>
       <td><span class="badge-tech">👨‍⚕️ ${escapeHTML(v.technicien_nom || 'Admin')}</span></td>
       <td class="text-right">
+        <button class="btn-icon btn-edit-vital" title="Modifier" data-id="${v.id}">✏️</button>
         <button class="btn-icon btn-delete-vital" title="Supprimer" data-id="${v.id}">🗑️</button>
       </td>
     </tr>
@@ -70,6 +71,9 @@ function renderVitalsTable(list) {
 
   tbody.querySelectorAll('.btn-delete-vital').forEach(btn => {
     btn.addEventListener('click', () => confirmDeleteVitals(parseInt(btn.getAttribute('data-id'), 10)));
+  });
+  tbody.querySelectorAll('.btn-edit-vital').forEach(btn => {
+    btn.addEventListener('click', () => openEditVitalsModal(parseInt(btn.getAttribute('data-id'), 10)));
   });
 }
 
@@ -150,6 +154,16 @@ export async function openAddVitalsModal(preselectedPassageId = null) {
         <textarea id="vitals-observation" rows="2" placeholder="Remarques cliniques..."></textarea>
       </div>
 
+      <div class="form-group form-full">
+        <label>Examens complémentaires</label>
+        <textarea id="vitals-examens" rows="2" placeholder="Radio, bilan, scanner..."></textarea>
+      </div>
+
+      <div class="form-group form-full">
+        <label>GAD</label>
+        <input type="text" id="vitals-gad" placeholder="Résultat ou observation GAD">
+      </div>
+
       <div class="form-actions form-full">
         <button type="button" class="btn btn-outline" id="modal-cancel-btn">Annuler</button>
         <button type="submit" class="btn btn-primary">Enregistrer les Constantes</button>
@@ -171,13 +185,15 @@ export async function openAddVitalsModal(preselectedPassageId = null) {
     const fr = document.getElementById('vitals-fr').value ? parseInt(document.getElementById('vitals-fr').value, 10) : null;
     const ecg = document.getElementById('vitals-ecg').value;
     const observation = document.getElementById('vitals-observation').value || null;
+    const examens_complementaires = document.getElementById('vitals-examens').value.trim() || null;
+    const gad = document.getElementById('vitals-gad').value.trim() || null;
     const technicien_id = 1;
 
     try {
       if (window.__TAURI__ && window.__TAURI__.invoke) {
         await window.__TAURI__.invoke('create_vitals', {
           passageId: passage_id, taSystolique: ta_systolique, taDiastolique: ta_diastolique,
-          temperature, spo2, fc, fr, ecg, observation, technicienId: technicien_id
+          temperature, spo2, fc, fr, ecg, observation, examensComplementaires: examens_complementaires, gad, technicienId: technicien_id
         });
       } else {
         currentVitalsList.unshift({
@@ -191,6 +207,33 @@ export async function openAddVitalsModal(preselectedPassageId = null) {
     } catch (err) {
       showToast(`Erreur: ${err}`, "error");
     }
+  });
+}
+
+async function openEditVitalsModal(id) {
+  const vital = currentVitalsList.find(item => item.id === id);
+  if (!vital) return;
+  const html = `<form id="form-edit-vitals" class="form-grid">
+    <div class="form-group"><label>TA systolique</label><input type="number" id="edit-vital-sys" value="${vital.ta_systolique || ''}"></div>
+    <div class="form-group"><label>TA diastolique</label><input type="number" id="edit-vital-dia" value="${vital.ta_diastolique || ''}"></div>
+    <div class="form-group"><label>Température</label><input type="number" step="0.1" id="edit-vital-temp" value="${vital.temperature || ''}"></div>
+    <div class="form-group"><label>SpO₂</label><input type="number" id="edit-vital-spo2" value="${vital.spo2 || ''}"></div>
+    <div class="form-group"><label>FC</label><input type="number" id="edit-vital-fc" value="${vital.fc || ''}"></div>
+    <div class="form-group"><label>FR</label><input type="number" id="edit-vital-fr" value="${vital.fr || ''}"></div>
+    <div class="form-group form-full"><label>ECG</label><select id="edit-vital-ecg"><option value="NON_REALISE">Non réalisé</option><option value="NORMAL">Normal</option><option value="ANORMAL">Anormal</option></select></div>
+    <div class="form-group form-full"><label>Examens complémentaires</label><textarea id="edit-vital-examens">${escapeHTML(vital.examens_complementaires)}</textarea></div>
+    <div class="form-group form-full"><label>GAD</label><input id="edit-vital-gad" value="${escapeHTML(vital.gad)}"></div>
+    <div class="form-group form-full"><label>Observations</label><textarea id="edit-vital-observation">${escapeHTML(vital.observation)}</textarea></div>
+    <div class="form-actions form-full"><button type="button" class="btn btn-outline" id="modal-cancel-btn">Annuler</button><button class="btn btn-primary">Mettre à jour</button></div>
+  </form>`;
+  openModal('Modifier les signes vitaux', html);
+  document.getElementById('edit-vital-ecg').value = vital.ecg;
+  document.getElementById('modal-cancel-btn')?.addEventListener('click', closeModal);
+  document.getElementById('form-edit-vitals').addEventListener('submit', async event => {
+    event.preventDefault();
+    const value = id => document.getElementById(id).value;
+    await window.__TAURI__.invoke('update_vitals', { id, taSystolique: value('edit-vital-sys') ? Number(value('edit-vital-sys')) : null, taDiastolique: value('edit-vital-dia') ? Number(value('edit-vital-dia')) : null, temperature: value('edit-vital-temp') ? Number(value('edit-vital-temp')) : null, spo2: value('edit-vital-spo2') ? Number(value('edit-vital-spo2')) : null, fc: value('edit-vital-fc') ? Number(value('edit-vital-fc')) : null, fr: value('edit-vital-fr') ? Number(value('edit-vital-fr')) : null, ecg: value('edit-vital-ecg'), observation: value('edit-vital-observation') || null, examensComplementaires: value('edit-vital-examens') || null, gad: value('edit-vital-gad') || null });
+    closeModal(); loadVitals(); showToast('Signes vitaux modifiés.', 'success');
   });
 }
 
@@ -239,7 +282,7 @@ function formatECGBadge(ecg) {
 function formatDateTime(str) {
   if (!str) return '—';
   const d = new Date(str);
-  return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('fr-FR', { timeZone: 'Africa/Tunis', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function escapeHTML(str) {

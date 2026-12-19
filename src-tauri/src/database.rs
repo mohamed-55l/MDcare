@@ -50,6 +50,13 @@ pub fn setup_database(app_handle: &AppHandle) -> Result<String, String> {
     let conn = get_connection(&db_path).map_err(|e| format!("Erreur connexion SQLite: {}", e))?;
 
     create_tables(&conn).map_err(|e| format!("Erreur création tables: {}", e))?;
+    // Migrations légères pour les bases déjà créées par une version précédente.
+    let _ = conn.execute("ALTER TABLE patients ADD COLUMN age INTEGER", []);
+    let _ = conn.execute("ALTER TABLE patients ADD COLUMN cin TEXT", []);
+    let _ = conn.execute("ALTER TABLE passages ADD COLUMN medecin_nom TEXT", []);
+    let _ = conn.execute("ALTER TABLE passages ADD COLUMN medecin_id INTEGER", []);
+    let _ = conn.execute("ALTER TABLE signes_vitaux ADD COLUMN examens_complementaires TEXT", []);
+    let _ = conn.execute("ALTER TABLE signes_vitaux ADD COLUMN gad TEXT", []);
     seed_default_data(&conn).map_err(|e| format!("Erreur données initiales: {}", e))?;
 
     Ok(format!("Base SQLite prête avec toutes les tables : {:?}", db_path.display()))
@@ -79,9 +86,11 @@ fn create_tables(conn: &Connection) -> Result<()> {
             nom TEXT NOT NULL,
             prenom TEXT NOT NULL,
             date_naissance DATE NOT NULL,
-            sexe TEXT CHECK(sexe IN ('M', 'F', 'Autre')) NOT NULL,
+            age INTEGER NOT NULL DEFAULT 0,
+            sexe TEXT CHECK(sexe IN ('M', 'F')) NOT NULL,
             origine TEXT NOT NULL,
             telephone TEXT,
+            cin TEXT,
             date_creation DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
@@ -95,8 +104,18 @@ fn create_tables(conn: &Connection) -> Result<()> {
             niveau_priorite TEXT CHECK(niveau_priorite IN ('HAUTE', 'MOYENNE', 'NORMALE')) NOT NULL,
             observation TEXT,
             technicien_id INTEGER NOT NULL,
+            medecin_nom TEXT,
+            medecin_id INTEGER,
             FOREIGN KEY(patient_id) REFERENCES patients(id) ON DELETE CASCADE,
             FOREIGN KEY(technicien_id) REFERENCES techniciens(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS medecins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nom TEXT NOT NULL,
+            prenom TEXT NOT NULL,
+            specialite TEXT NOT NULL,
+            date_creation DATETIME DEFAULT CURRENT_TIMESTAMP
         );
 
         -- Table Signes Vitaux
@@ -111,6 +130,8 @@ fn create_tables(conn: &Connection) -> Result<()> {
             fr INTEGER,
             ecg TEXT CHECK(ecg IN ('NORMAL', 'ANORMAL', 'NON_REALISE')) DEFAULT 'NON_REALISE',
             observation TEXT,
+            examens_complementaires TEXT,
+            gad TEXT,
             date_mesure DATETIME DEFAULT CURRENT_TIMESTAMP,
             technicien_id INTEGER NOT NULL,
             FOREIGN KEY(passage_id) REFERENCES passages(id) ON DELETE CASCADE,
@@ -175,7 +196,7 @@ fn seed_default_data(conn: &Connection) -> Result<()> {
         let hash = hash_password("admin123");
         conn.execute(
             "INSERT INTO techniciens (nom, prenom, matricule, service, nom_utilisateur, mot_de_passe_hash, role)
-             VALUES ('Administrateur', 'Système', 'ADM001', 'Informatique', 'admin', ?1, 'admin')",
+             VALUES ('DAOUDI', 'Mohamed', 'ADM001', 'Administration Hospitalière', 'admin', ?1, 'admin')",
             [&hash],
         )?;
         println!("Compte administrateur créé par défaut (admin / admin123).");

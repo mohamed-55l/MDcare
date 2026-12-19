@@ -3,7 +3,6 @@
 use crate::database::{get_connection, get_db_path};
 use crate::models::{Passage, Patient, SignesVitaux, Traitement, Orientation};
 use crate::patients::calculate_age;
-use rusqlite::params;
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
@@ -14,12 +13,14 @@ pub fn get_patient_full_history(app_handle: AppHandle, patient_id: i64) -> Resul
 
     // 1. Récupération des informations administratives du patient
     let patient = conn.query_row(
-        "SELECT id, numero_dossier, nom, prenom, date_naissance, sexe, origine, telephone, date_creation 
+        "SELECT id, numero_dossier, nom, prenom, date_naissance, age, sexe, origine, telephone, cin, date_creation,
+            (SELECT date_arrivee FROM passages WHERE patient_id = patients.id ORDER BY date_arrivee DESC LIMIT 1),
+            (SELECT motif_consultation FROM passages WHERE patient_id = patients.id ORDER BY date_arrivee DESC LIMIT 1)
          FROM patients WHERE id = ?1",
         [patient_id],
         |row| {
             let dob: String = row.get(4)?;
-            let age = calculate_age(&dob);
+            let age: i32 = row.get::<_, Option<i32>>(5)?.unwrap_or_else(|| calculate_age(&dob));
             Ok(Patient {
                 id: Some(row.get(0)?),
                 numero_dossier: row.get(1)?,
@@ -27,10 +28,13 @@ pub fn get_patient_full_history(app_handle: AppHandle, patient_id: i64) -> Resul
                 prenom: row.get(3)?,
                 date_naissance: dob,
                 age: Some(age),
-                sexe: row.get(5)?,
-                origine: row.get(6)?,
-                telephone: row.get(7)?,
-                date_creation: Some(row.get(8)?),
+                sexe: row.get(6)?,
+                origine: row.get(7)?,
+                telephone: row.get(8)?,
+                cin: row.get(9)?,
+                date_creation: Some(row.get(10)?),
+                date_entree: row.get(11)?,
+                motif_entree: row.get(12)?,
             })
         },
     ).map_err(|e| format!("Patient non trouvé: {}", e))?;
@@ -38,9 +42,11 @@ pub fn get_patient_full_history(app_handle: AppHandle, patient_id: i64) -> Resul
     // 2. Récupération de tous les passages du patient
     let mut stmt_passages = conn.prepare(
         "SELECT p.id, p.patient_id, p.date_arrivee, p.origine, p.motif_consultation, 
-                p.niveau_priorite, p.observation, p.technicien_id, (t.nom || ' ' || t.prenom) as tech_nom
+                  p.niveau_priorite, p.observation, p.technicien_id, (t.nom || ' ' || t.prenom) as tech_nom,
+                  p.medecin_id, COALESCE(m.nom || ' ' || m.prenom, p.medecin_nom) as medecin_nom
          FROM passages p
          JOIN techniciens t ON p.technicien_id = t.id
+              LEFT JOIN medecins m ON p.medecin_id = m.id
          WHERE p.patient_id = ?1
          ORDER BY p.id DESC"
     ).map_err(|e| e.to_string())?;
@@ -59,6 +65,8 @@ pub fn get_patient_full_history(app_handle: AppHandle, patient_id: i64) -> Resul
             observation: row.get(6)?,
             technicien_id: row.get(7)?,
             technicien_nom: Some(row.get(8)?),
+            medecin_nom: row.get(10)?,
+            medecin_id: row.get(9)?,
         })
     }).map_err(|e| e.to_string())?;
 
@@ -84,6 +92,7 @@ pub fn get_patient_full_history(app_handle: AppHandle, patient_id: i64) -> Resul
                     ta_diastolique: row.get(3)?, temperature: row.get(4)?, spo2: row.get(5)?,
                     fc: row.get(6)?, fr: row.get(7)?, ecg: row.get(8)?, observation: row.get(9)?,
                     date_mesure: row.get(10)?, technicien_id: row.get(11)?, technicien_nom: Some(row.get(12)?),
+                    examens_complementaires: None, gad: None,
                 })
             }).map_err(|e| e.to_string())?;
 

@@ -16,6 +16,15 @@ pub struct Technicien {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct Medecin {
+    pub id: Option<i64>,
+    pub nom: String,
+    pub prenom: String,
+    pub specialite: String,
+    pub date_creation: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Patient {
     pub id: Option<i64>,
     pub numero_dossier: String,
@@ -26,7 +35,10 @@ pub struct Patient {
     pub sexe: String, // "M", "F", "Autre"
     pub origine: String,
     pub telephone: Option<String>,
+    pub cin: Option<String>,
     pub date_creation: Option<String>,
+    pub date_entree: Option<String>,
+    pub motif_entree: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -43,6 +55,8 @@ pub struct Passage {
     pub observation: Option<String>,
     pub technicien_id: i64,
     pub technicien_nom: Option<String>,
+    pub medecin_nom: Option<String>,
+    pub medecin_id: Option<i64>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -57,6 +71,8 @@ pub struct SignesVitaux {
     pub fr: Option<i32>,
     pub ecg: String, // "NORMAL", "ANORMAL", "NON_REALISE"
     pub observation: Option<String>,
+    pub examens_complementaires: Option<String>,
+    pub gad: Option<String>,
     pub date_mesure: String,
     pub technicien_id: i64,
     pub technicien_nom: Option<String>,

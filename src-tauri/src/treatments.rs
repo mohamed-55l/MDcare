@@ -75,8 +75,8 @@ pub fn get_latest_treatments(app_handle: AppHandle, search: Option<String>) -> R
 
     let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
 
-    let iter = if !params_vec.is_empty() {
-        stmt.query_map([&params_vec[0]], |row| {
+    let iter = stmt
+        .query_map(rusqlite::params_from_iter(&params_vec), |row| {
             Ok(Traitement {
                 id: Some(row.get(0)?),
                 passage_id: row.get(1)?,
@@ -89,23 +89,7 @@ pub fn get_latest_treatments(app_handle: AppHandle, search: Option<String>) -> R
                 observation: row.get(8)?,
             })
         })
-        .map_err(|e| e.to_string())?
-    } else {
-        stmt.query_map([], |row| {
-            Ok(Traitement {
-                id: Some(row.get(0)?),
-                passage_id: row.get(1)?,
-                nom_traitement: row.get(2)?,
-                dose: row.get(3)?,
-                voie_administration: row.get(4)?,
-                date_administration: row.get(5)?,
-                technicien_id: row.get(6)?,
-                technicien_nom: Some(row.get(7)?),
-                observation: row.get(8)?,
-            })
-        })
-        .map_err(|e| e.to_string())?
-    };
+        .map_err(|e| e.to_string())?;
 
     let mut list = Vec::new();
     for tr in iter {

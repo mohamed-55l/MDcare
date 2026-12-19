@@ -115,12 +115,12 @@ export async function openAddTreatmentModal(preselectedPassageId = null) {
       </div>
 
       <div class="form-group">
-        <label>Dose <span class="required">*</span></label>
-        <input type="text" id="treatment-dose" required placeholder="Ex: 1g / 500mg / 10ml">
+        <label>Soins à administrer <span class="required">*</span></label>
+        <textarea id="treatment-name" required rows="3" placeholder="Un soin par ligne : pansement, injection, perfusion..."></textarea>
       </div>
 
       <div class="form-group form-full">
-        <label>Voie d'Administration <span class="required">*</span></label>
+        <label>Voie d'Administration</label>
         <select id="treatment-voie" required>
           <option value="Orale">👄 Orale (Per os)</option>
           <option value="IV">💉 IV (Intraveineuse)</option>
@@ -148,20 +148,21 @@ export async function openAddTreatmentModal(preselectedPassageId = null) {
   document.getElementById('form-treatment')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const passage_id = parseInt(document.getElementById('treatment-passage-id').value, 10);
-    const nom_traitement = document.getElementById('treatment-name').value;
-    const dose = document.getElementById('treatment-dose').value;
+    const soins = document.getElementById('treatment-name').value.split('\n').map(soin => soin.trim()).filter(Boolean);
     const voie_administration = document.getElementById('treatment-voie').value;
     const observation = document.getElementById('treatment-observation').value || null;
     const technicien_id = 1;
 
     try {
       if (window.__TAURI__ && window.__TAURI__.invoke) {
-        await window.__TAURI__.invoke('create_treatment', {
-          passageId: passage_id, nomTraitement: nom_traitement, dose, voieAdministration: voie_administration, observation, technicienId: technicien_id
-        });
+        for (const nom_traitement of soins) {
+          await window.__TAURI__.invoke('create_treatment', {
+            passageId: passage_id, nomTraitement: nom_traitement, dose: '', voieAdministration: voie_administration, observation, technicienId: technicien_id
+          });
+        }
       } else {
         currentTreatmentsList.unshift({
-          id: Date.now(), passage_id, nom_traitement, dose, voie_administration, observation, date_administration: new Date().toISOString()
+          id: Date.now(), passage_id, nom_traitement: soins.join(', '), dose: '', voie_administration, observation, date_administration: new Date().toISOString()
         });
       }
 

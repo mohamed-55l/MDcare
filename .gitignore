@@ -1,0 +1,27 @@
+# JavaScript dependencies
+node_modules/
+
+# Tauri and Rust build output
+/src-tauri/target/
+
+# Packaged application builds
+/dist_windows/
+*.exe
+*.msi
+*.pdb
+
+# Local configuration and patient data
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+backups/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/

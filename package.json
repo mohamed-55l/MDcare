@@ -1,6 +1,6 @@
 {
   "name": "gestion-patients",
-  "version": "1.0.0",
+  "version": "1.0.18",
   "description": "Application locale de gestion de l'accueil et de la prise en charge des patients",
   "private": true,
   "type": "module",

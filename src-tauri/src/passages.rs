@@ -76,6 +76,8 @@ pub fn get_passages(
                 observation: row.get(9)?,
                 technicien_id: row.get(10)?,
                 technicien_nom: Some(row.get(11)?),
+                medecin_nom: None,
+                medecin_id: None,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -123,6 +125,8 @@ pub fn get_passages_by_patient(app_handle: AppHandle, patient_id: i64) -> Result
                 observation: row.get(9)?,
                 technicien_id: row.get(10)?,
                 technicien_nom: Some(row.get(11)?),
+                medecin_nom: None,
+                medecin_id: None,
             })
         })
         .map_err(|e| e.to_string())?;
@@ -146,13 +150,15 @@ pub fn create_passage(
     niveau_priorite: String,
     observation: Option<String>,
     technicien_id: i64,
+    medecin_nom: Option<String>,
+    medecin_id: Option<i64>,
 ) -> Result<Passage, String> {
     let db_path = get_db_path(&app_handle);
     let conn = get_connection(&db_path).map_err(|e| e.to_string())?;
 
     conn.execute(
-        "INSERT INTO passages (patient_id, origine, motif_consultation, niveau_priorite, observation, technicien_id)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO passages (patient_id, origine, motif_consultation, niveau_priorite, observation, technicien_id, medecin_nom, medecin_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
             patient_id,
             origine.trim(),
@@ -160,6 +166,7 @@ pub fn create_passage(
             niveau_priorite.trim(),
             observation,
             technicien_id
+            , medecin_nom, medecin_id
         ],
     )
     .map_err(|e| format!("Erreur lors de la création du passage: {}", e))?;
@@ -171,7 +178,7 @@ pub fn create_passage(
         .prepare(
             "SELECT p.id, p.patient_id, pt.nom, pt.prenom, pt.numero_dossier, p.date_arrivee, 
                     p.origine, p.motif_consultation, p.niveau_priorite, p.observation, 
-                    p.technicien_id, (t.nom || ' ' || t.prenom) as tech_nom
+                    p.technicien_id, (t.nom || ' ' || t.prenom) as tech_nom, p.medecin_nom
              FROM passages p
              JOIN patients pt ON p.patient_id = pt.id
              JOIN techniciens t ON p.technicien_id = t.id
@@ -193,6 +200,8 @@ pub fn create_passage(
             observation: row.get(9)?,
             technicien_id: row.get(10)?,
             technicien_nom: Some(row.get(11)?),
+            medecin_nom: row.get(12)?,
+            medecin_id: None,
         })
     })
     .map_err(|e| format!("Erreur récupération passage: {}", e))
@@ -241,7 +250,7 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     let today_patients: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM patients WHERE date(date_creation) = date('now', 'localtime')",
+            "SELECT COUNT(*) FROM patients WHERE date(date_creation) = date(datetime('now', '+1 hours'))",
             [],
             |row| row.get(0),
         )
@@ -249,7 +258,7 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     let today_passages: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date('now', 'localtime')",
+            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date(datetime('now', '+1 hours'))",
             [],
             |row| row.get(0),
         )
@@ -257,7 +266,7 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     let priority_high: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date('now', 'localtime') AND niveau_priorite = 'HAUTE'",
+            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date(datetime('now', '+1 hours')) AND niveau_priorite = 'HAUTE'",
             [],
             |row| row.get(0),
         )
@@ -265,7 +274,7 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     let priority_medium: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date('now', 'localtime') AND niveau_priorite = 'MOYENNE'",
+            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date(datetime('now', '+1 hours')) AND niveau_priorite = 'MOYENNE'",
             [],
             |row| row.get(0),
         )
@@ -273,7 +282,7 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     let priority_normal: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date('now', 'localtime') AND niveau_priorite = 'NORMALE'",
+            "SELECT COUNT(*) FROM passages WHERE date(date_arrivee) = date(datetime('now', '+1 hours')) AND niveau_priorite = 'NORMALE'",
             [],
             |row| row.get(0),
         )
@@ -289,7 +298,9 @@ pub fn get_dashboard_stats(app_handle: AppHandle) -> Result<serde_json::Value, S
 
     Ok(serde_json::json!({
         "today_patients": today_patients,
+        "patients_today": today_patients,
         "today_passages": today_passages,
+        "passages_today": today_passages,
         "priority_high": priority_high,
         "priority_medium": priority_medium,
         "priority_normal": priority_normal,

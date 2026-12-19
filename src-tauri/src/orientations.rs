@@ -98,8 +98,8 @@ pub fn get_orientations(app_handle: AppHandle, search: Option<String>) -> Result
 
     let mut stmt = conn.prepare(&sql).map_err(|e| e.to_string())?;
 
-    let iter = if !params_vec.is_empty() {
-        stmt.query_map([&params_vec[0]], |row| {
+    let iter = stmt
+        .query_map(rusqlite::params_from_iter(&params_vec), |row| {
             Ok(Orientation {
                 id: Some(row.get(0)?),
                 passage_id: row.get(1)?,
@@ -111,22 +111,7 @@ pub fn get_orientations(app_handle: AppHandle, search: Option<String>) -> Result
                 technicien_nom: Some(row.get(7)?),
             })
         })
-        .map_err(|e| e.to_string())?
-    } else {
-        stmt.query_map([], |row| {
-            Ok(Orientation {
-                id: Some(row.get(0)?),
-                passage_id: row.get(1)?,
-                destination_id: row.get(2)?,
-                destination_nom: Some(row.get(3)?),
-                date_orientation: row.get(4)?,
-                observation: row.get(5)?,
-                technicien_id: row.get(6)?,
-                technicien_nom: Some(row.get(7)?),
-            })
-        })
-        .map_err(|e| e.to_string())?
-    };
+        .map_err(|e| e.to_string())?;
 
     let mut list = Vec::new();
     for o in iter {

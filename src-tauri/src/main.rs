@@ -4,6 +4,7 @@ mod backup;
 mod database;
 mod history;
 mod models;
+mod medecins;
 mod orientations;
 mod passages;
 mod patients;
@@ -12,7 +13,6 @@ mod technicians;
 mod treatments;
 mod vitals;
 
-use tauri::Manager;
 
 #[tauri::command]
 fn ping() -> String {
@@ -51,10 +51,15 @@ fn main() {
             passages::update_passage,
             passages::delete_passage,
             passages::get_dashboard_stats,
+            medecins::get_medecins,
+            medecins::create_medecin,
+            medecins::update_medecin,
+            medecins::delete_medecin,
             // Signes Vitaux
             vitals::get_vitals_by_passage,
             vitals::get_latest_vitals,
             vitals::create_vitals,
+            vitals::update_vitals,
             vitals::delete_vitals,
             // Traitements
             treatments::get_treatments_by_passage,
@@ -82,9 +87,13 @@ fn main() {
             stats::get_advanced_stats,
             // Sauvegarde & Restauration
             backup::get_database_path,
+            backup::get_database_info,
             backup::create_backup,
+            backup::export_backup,
+            backup::export_db_dialog,
             backup::list_backups,
             backup::restore_backup,
+            backup::import_and_restore_db_dialog,
             backup::delete_backup,
         ])
         .run(tauri::generate_context!())

@@ -1,7 +1,6 @@
 // Module Rust pour le calcul des Statistiques Globales et Indicateurs Cliniques (100% Hors-Ligne)
 
 use crate::database::{get_connection, get_db_path};
-use rusqlite::params;
 use serde_json::{json, Value};
 use tauri::AppHandle;
 
@@ -23,7 +22,7 @@ pub fn get_advanced_stats(app_handle: AppHandle) -> Result<Value, String> {
     // 3. Passages du mois en cours
     let passages_this_month: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM passages WHERE strftime('%Y-%m', date_arrivee) = strftime('%Y-%m', 'now')",
+            "SELECT COUNT(*) FROM passages WHERE strftime('%Y-%m', date_arrivee) = strftime('%Y-%m', datetime('now', '+1 hours'))",
             [],
             |r| r.get(0),
         )
@@ -51,10 +50,14 @@ pub fn get_advanced_stats(app_handle: AppHandle) -> Result<Value, String> {
     // 5. Passages des 7 derniers jours
     let mut stmt_days = conn
         .prepare(
-            "SELECT strftime('%Y-%m-%d', date_arrivee) as jour, COUNT(*) 
-             FROM passages 
-             WHERE date_arrivee >= date('now', '-6 days')
-             GROUP BY jour ORDER BY jour ASC",
+            "WITH RECURSIVE jours(jour) AS (
+                SELECT date(datetime('now', '+1 hours', '-6 days'))
+                UNION ALL
+                SELECT date(jour, '+1 day') FROM jours WHERE jour < date(datetime('now', '+1 hours'))
+             )
+             SELECT jours.jour, COUNT(p.id)
+             FROM jours LEFT JOIN passages p ON date(datetime(p.date_arrivee, '+1 hours')) = jours.jour
+             GROUP BY jours.jour ORDER BY jours.jour ASC",
         )
         .map_err(|e| e.to_string())?;
 
