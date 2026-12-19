@@ -1,16 +1,27 @@
-# JavaScript dependencies
+# ── Dépendances JavaScript ─────────────────────────────
 node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Tauri and Rust build output
+# ── Build Tauri / Rust ─────────────────────────────────
 /src-tauri/target/
+/src-tauri/gen/
+**/*.rs.bk
 
-# Packaged application builds
+# ── Exécutables et installateurs (à publier via GitHub Releases) ──
 /dist_windows/
 *.exe
 *.msi
+*.msix
+*.dmg
+*.AppImage
+*.deb
+*.rpm
 *.pdb
 
-# Local configuration and patient data
+# ── Configuration locale et données patients (NE JAMAIS COMMITTER) ──
 .env
 .env.*
 !.env.example
@@ -19,9 +30,18 @@ node_modules/
 *.sqlite3
 *.db-shm
 *.db-wal
+*.db-journal
 backups/
 
-# Operating system and editor files
+# ── Logs et fichiers temporaires ───────────────────────
+*.log
+*.tmp
+*.bak
+
+# ── Système et éditeurs ────────────────────────────────
 .DS_Store
 Thumbs.db
+desktop.ini
 .vscode/
+.idea/
+*.swp

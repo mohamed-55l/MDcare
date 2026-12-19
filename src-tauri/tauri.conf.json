@@ -39,7 +39,7 @@
     "bundle": {
       "active": true,
       "category": "Medical",
-      "copyright": "Hôpital © 2026",
+      "copyright": "© 2026 Mohamed Daoudi",
       "deb": {
         "depends": []
       },
