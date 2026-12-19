@@ -32,6 +32,7 @@ A 100% offline desktop application for managing patient intake, visits and care 
 - [Getting started](#getting-started)
 - [Project structure](#project-structure)
 - [Data & security](#data--security)
+- [Related project](#related-project)
 - [Author](#author)
 - [License](#license)
 
@@ -160,6 +161,10 @@ MDcare/
 - The `hopital.db` database and its backups are stored in the **application data directory** (`%APPDATA%` on Windows), never inside the repository.
 - On first launch, a default administrator account is created: **`admin` / `admin123`**. ⚠️ **Change this password immediately** before any real use.
 - Never commit real patient data: `.gitignore` already excludes `*.db`, `*.sqlite` files and the `backups/` folder.
+
+## Related project
+
+**[MDlab](https://github.com/mohamed-55l/MDlab)**: the companion laboratory information system (patients, analyses, catalog and lab statistics), built with the same stack.
 
 ## Author
 
