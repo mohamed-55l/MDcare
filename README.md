@@ -32,7 +32,7 @@ A 100% offline desktop application for managing patient intake, visits and care 
 - [Getting started](#getting-started)
 - [Project structure](#project-structure)
 - [Data & security](#data--security)
-- [Related project](#related-project)
+- [Related projects](#related-projects)
 - [Author](#author)
 - [License](#license)
 
@@ -162,9 +162,12 @@ MDcare/
 - On first launch, a default administrator account is created: **`admin` / `admin123`**. ⚠️ **Change this password immediately** before any real use.
 - Never commit real patient data: `.gitignore` already excludes `*.db`, `*.sqlite` files and the `backups/` folder.
 
-## Related project
+## Related projects
 
-**[MDlab](https://github.com/mohamed-55l/MDlab)**: the companion laboratory information system (patients, analyses, catalog and lab statistics), built with the same stack.
+This application is part of a suite built during the same hospital internship:
+
+- **[MDlab](https://github.com/mohamed-55l/MDlab)**: medical laboratory information system (patients, analyses, lab statistics).
+- **[MDstock](https://github.com/mohamed-55l/MDstock)**: medication and medical supply stock management.
 
 ## Author
 
